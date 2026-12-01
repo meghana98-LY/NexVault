@@ -1,177 +1,166 @@
-# NexVault Smart Banking System
+# NexVault — Smart Banking & ATM Transaction Management System
 
-A Python-based banking system project for practicing account management,
-transactions, validation, bonuses, and object-oriented programming concepts.
+> **POD 2 Activity · Team Number 1 · Activity 1**  
+> **Date:** 01 December 2026
 
-> [!NOTE]
-> This repository currently contains the initial project scaffold. The source
-> and test modules are placeholders and the application is not yet runnable.
+NexVault is a modular, object-oriented command-line banking system built in Python to replace manual bank counter registers. It manages Savings and Current accounts, enforces domain constraints (minimum balance, daily withdrawal limits, and overdraft rules), generates transaction receipts with unique reference IDs, and ensures failed operations are never logged.
 
-## Table of Contents
+---
 
-- [Overview](#overview)
-- [Project Status](#project-status)
-- [Planned Features](#planned-features)
-- [Project Structure](#project-structure)
-- [Requirements](#requirements)
-- [Getting Started](#getting-started)
-- [Running the Application](#running-the-application)
-- [Running Tests](#running-tests)
-- [Development Guidelines](#development-guidelines)
-- [Contributing](#contributing)
-- [License](#license)
+## Team Member Details & Roles
 
-## Overview
+| # | Full Name of Team Member | Department | Role / Responsibility |
+| :-: | :--- | :--- | :--- |
+| 1 | **Rayan Khan** | CSE (AIML) | Team Lead |
+| 2 | **Meghana** | CSE | Integrator |
+| 3 | **Sathvik / Jaydeep** | CSE / ISE | Bonus Feature Developer / QA Tester |
+| 4 | **Jhankar C** | AIML | Base Class Architect |
+| 5 | **Nagashri Narayan Upadhya** | ISE | Transactions & History Engine |
+| 6 | **Tejaswini B** | AIDS | Savings Account Developer |
+| 7 | **Sucharitha N** | AIDS | Current Account Developer |
+| 8 | **Ashwini K S** | ISE | Transactions & History Engineer |
+| 9 | **Ram Bhatt** | ISE | Input Validation & Exception Engineer |
+| 10 | **Namith Nayak K** | CSE | QA Tester & Documentation |
+| 11 | **Pooja Shree** | CSE | Documentation |
 
-NexVault is organized as a modular Python console application. The intended
-design separates account data models from banking services so that validation,
-transaction processing, and reward logic can be developed and tested
-independently.
+---
 
-The project is intended to cover the following banking concepts:
+## Activity Scenario & Functional Requirements
 
-- Savings and current account behavior
-- Deposits and withdrawals
-- Balance and account validation
-- Transaction processing
-- Bonus or reward calculations
+A local bank is transitioning from paper ledgers to an automated CLI banking system. Customers can open and operate **Savings** or **Current** accounts with strict rule enforcement and full auditability:
 
-## Project Status
+- **OOP Design:** `Account` base class with encapsulated balance state, extended via inheritance by `SavingsAccount` and `CurrentAccount`.
+- **Core Banking Operations:** Account creation, deposits, cash withdrawals, balance enquiry, account summary, and transaction history lookup.
+- **Transaction Auditability:** Every successful operation is assigned a unique reference ID, type (`DEPOSIT` / `WITHDRAWAL`), amount, and resulting balance, accompanied by a formatted receipt.
+- **Failure Isolation:** Rejected or invalid transactions never modify account balances and are never recorded in transaction history.
 
-| Area | Status |
-| --- | --- |
-| Project structure | Created |
-| Account models | Planned |
-| Banking services | Planned |
-| Console entry point | Planned |
-| Automated tests | Placeholder only |
-| External dependencies | None declared |
+---
 
-## Planned Features
+## Architecture & Module Map
 
-- Create and manage savings and current accounts
-- Deposit funds and withdraw funds safely
-- Validate account details and monetary operations
-- Track and process account transactions
-- Calculate account bonuses according to defined banking rules
-- Provide clear error messages for invalid operations
-- Add unit tests for models and services
-
-## Project Structure
+```mermaid
+classDiagram
+    class Account {
+        +account_number
+        +holder_name
+        -__balance
+        +deposit(amount)
+        +withdraw(amount)
+        +get_balance()
+        +generate_receipt(type, amount)
+    }
+    class SavingsAccount {
+        +MIN_BALANCE = 1000.0
+        +DAILY_LIMIT = 10000.0
+        +withdrawn_today
+        +remaining_daily_limit()
+        +withdraw(amount)
+    }
+    class CurrentAccount {
+        +DEFAULT_OVERDRAFT_LIMIT = 10000.0
+        +overdraft_limit
+        +get_available_withdrawal_limit()
+        +get_overdraft_used()
+        +withdraw(amount)
+    }
+    Account <|-- SavingsAccount
+    Account <|-- CurrentAccount
+```
 
 ```text
 smart-banking-system/
-|-- main.py                 # Intended application entry point
-|-- models/
-|   |-- account.py          # Common account model
-|   |-- savings.py          # Savings account behavior
-|   `-- current.py          # Current account behavior
-|-- services/
-|   |-- bonus.py            # Bonus calculation rules
-|   |-- transaction.py      # Transaction processing
-|   `-- validator.py        # Input and account validation
-|-- tests/
-|   `-- test_banking.py     # Banking unit tests
-`-- README.md
+├── main.py                  # CLI menu loop & module integration
+├── models/
+│   ├── __init__.py
+│   ├── account.py           # Account base class (encapsulation, deposits, receipts)
+│   ├── savings.py           # SavingsAccount (Rs. 1,000 min balance, Rs. 10,000 daily limit)
+│   └── current.py           # CurrentAccount (overdraft facility & utilization tracking)
+├── services/
+│   ├── __init__.py
+│   ├── transaction.py       # Transaction & TransactionHistory engine (unique ref IDs)
+│   ├── validator.py         # Input validation helpers & custom BankingError hierarchy
+│   └── bonus.py             # Daily transaction summary & configurable account-type fees
+├── tests/
+│   └── test_banking.py      # Unit, boundary, and PS workflow test suite
+└── README.md
 ```
 
-Package `__init__.py` files are included to support Python package imports.
+---
 
-## Requirements
+## Banking Rules, Constraints & Validation
 
-- Python 3.9 or later
-- `pip`
-- A terminal or Python-compatible IDE
-- Git, for cloning and contributing to the repository
+| Rule Area | Enforced Policy |
+| :--- | :--- |
+| **Monetary Amounts** | Must be numeric and strictly greater than `0` (`InvalidAmountError` otherwise). |
+| **Account Numbers** | Non-empty and unique across the bank (`DuplicateAccountError` on duplicates). |
+| **Account Types** | Validated case-insensitively as `Savings` or `Current` (`InvalidAccountTypeError`). |
+| **Savings Minimum Balance** | Opening balance and post-withdrawal balance must remain at least **Rs. 1,000.00**. |
+| **Savings Daily Withdrawal Limit** | Cumulative daily cash withdrawals must not exceed **Rs. 10,000.00**. |
+| **Current Account Overdraft** | Withdrawals allowed up to `balance + overdraft_limit` (default **Rs. 10,000.00**). |
+| **Failed Transactions** | Rejected with clear error messages; balance and transaction history remain untouched. |
 
-No third-party Python packages are currently required.
+### Bonus Challenge Features (`services/bonus.py`)
 
-## Getting Started
+- **Configurable Transaction Fees:** Supports `fixed` or `percentage` fees per account type (`savings` / `current`).
+- **Daily Transaction Summary:** Aggregates daily transaction count, total deposits, total withdrawals, and total volume while excluding failed transactions.
 
-### 1. Clone the repository
+---
 
+## Sample Input & Expected Output
+
+**Sample Input:**
+```text
+Create: A1001, Meera Rao, Savings, opening balance Rs. 5,000
+Deposit: Rs. 1,500
+Withdraw: Rs. 2,000
+Show balance and history
+```
+
+**Expected Output (Illustrative):**
+```text
+Account A1001 created successfully.
+Deposit successful: Rs. 1,500.00
+Withdrawal successful: Rs. 2,000.00
+Available balance: Rs. 4,500.00
+History: DEPOSIT +1500; WITHDRAWAL -2000
+```
+
+---
+
+## Getting Started & Running
+
+### Prerequisites
+- Python 3.9+
+- Git
+
+### Setup
 ```bash
 git clone https://github.com/meghana98-LY/NexVault.git
 cd NexVault/smart-banking-system
 ```
 
-### 2. Create a virtual environment
-
-**Windows (PowerShell)**
-
-```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-**macOS/Linux**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Confirm the Python environment
-
-```bash
-python --version
-```
-
-No dependency installation is needed while the project has no third-party
-dependencies.
-
-## Running the Application
-
-An application entry point will be available once `main.py` is implemented.
-At this stage, running it does not start a banking workflow:
-
+### Run the Application
 ```bash
 python main.py
 ```
 
-## Running Tests
-
-The test module is currently empty. Once tests are added, run the standard
-library test discovery command from the project directory:
-
+### Run the Automated Test Suite
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-This command can also be used to verify that test modules remain free of
-collection and import errors as the implementation grows.
+The test suite in `tests/test_banking.py` verifies:
+- **Valid cases:** Positive amounts, unique account creation, deposits, withdrawals within limits, and the PS sample workflow (`A1001`, `Meera Rao`).
+- **Invalid cases:** Non-numeric/`<= 0` amounts, duplicate account numbers, unsupported account types, insufficient funds, and exclusion of failed transactions from history.
+- **Boundary cases:** Withdrawing down to exact **Rs. 1,000.00** savings minimum vs. rejecting below Rs. 1,000; exact **Rs. 10,000.00** daily savings limit vs. rejecting **Rs. 10,001.00**; and exact `balance + overdraft_limit` boundary on `CurrentAccount`.
 
-## Development Guidelines
+---
 
-- Keep account state and behavior in `models/`
-- Keep reusable operations in `services/`
-- Keep executable and console-flow code in `main.py`
-- Place unit tests in `tests/`
-- Use descriptive names and type hints where practical
-- Validate monetary amounts and account operations before changing balances
-- Avoid adding third-party dependencies unless they provide clear project value
-- Update this README when commands or public behavior change
+## Team Submission Checklist
 
-## Contributing
-
-Contributions are welcome once an implementation milestone is ready.
-
-1. Fork the repository.
-2. Create a branch from `integrator`:
-
-   ```bash
-   git switch -c feature/your-feature-name
-   ```
-
-3. Implement the change and add focused tests.
-4. Run the test suite.
-5. Commit the change with a clear, descriptive message.
-6. Open a pull request describing the behavior changed and how it was tested.
-
-Please do not include account credentials, personal data, or real banking
-information in issues, commits, tests, or example data.
-
-## License
-
-No license has been selected for this repository. All rights remain with the
-project owner until a license is explicitly added.
+- [x] Identify classes, attributes, methods, and relationships before coding.
+- [x] Use at least 3 classes (`Account`, `SavingsAccount`, `CurrentAccount`) with constructors, encapsulation, and inheritance.
+- [x] Create modular user-defined functions/methods using lists, dictionaries, conditions, and loops.
+- [x] Include input validation and exception handling with clear error messages.
+- [x] Prepare and execute at least 5 test cases covering valid, invalid, and boundary scenarios.
+- [ ] Run the integrated end-to-end CLI program across all merged branches for team Q&A.
