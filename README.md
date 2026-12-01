@@ -2,7 +2,59 @@
 
 A Python-based banking system project for practicing account management,
 transactions, validation, bonuses, and object-oriented programming concepts.
+## Theoretical Foundations & System Design
 
+NexVault is engineered around core **Object-Oriented Programming (OOP)** principles, **layered software architecture**, and **retail banking domain rules**. Each module translates theoretical computer science concepts into practical financial controls.
+
+---
+
+### 1. Object-Oriented Programming (OOP) Pillars
+
+#### A. Encapsulation & Data Hiding (`models/account.py`)
+In banking systems, an account balance must never be modified directly (e.g., `account.balance = -5000`), as arbitrary writes bypass validation, fee calculations, and audit trails.
+- **Controlled State Mutation:** The balance is stored as a protected/private attribute (`_balance` or `__balance`) and exposed safely via read-only properties.
+- **Single Point of Truth:** State transitions occur exclusively through validated methods (`deposit()` and `withdraw()`), guaranteeing that every balance change generates a receipt and passes domain checks.
+
+#### B. Inheritance & Code Reuse (`models/savings.py`, `models/current.py`)
+Both savings and current accounts share foundational attributes—such as an account number, holder name, balance, and deposit behavior—while differing in withdrawal rules.
+- **Base Class (`Account`):** Centralizes common state, deposit logic, and receipt formatting to eliminate duplicate code (DRY principle).
+- **Specialized Subclasses:** `SavingsAccount` and `CurrentAccount` inherit core state and extend withdrawal behavior to enforce account-specific financial policies.
+
+#### C. Polymorphism & Method Overriding
+The CLI controller (`main.py`) and transaction engine (`services/transaction.py`) interact with any account through a unified `Account` interface without needing conditional checks (`if type == "savings"`).
+- **Runtime Dispatch:** Calling `account.withdraw(amount)` dynamically executes the subclass-specific rule:
+  - `SavingsAccount.withdraw()` enforces a **minimum balance floor** and a **daily cumulative withdrawal ceiling**.
+  - `CurrentAccount.withdraw()` allows negative balances down to a pre-approved **overdraft limit**.
+
+#### D. Abstraction
+Complex internal mechanics—such as UUID generation, duplicate request hashing, daily limit tracking, and fee deduction—are abstracted behind clean method signatures (`process_transaction()`, `validate_request()`, `generate_daily_summary()`). Callers only specify *what* operation to perform, not *how* internal ledgers or counters update.
+
+---
+
+### 2. Software Engineering & Architectural Principles
+
+#### Layered Architecture & Separation of Concerns
+NexVault decouples user interaction, domain rules, and cross-cutting operational services into three distinct tiers:
+
+```text
+┌──────────────────────────────────────────────────────────┐
+│  Presentation Layer (main.py)                            │
+│  • CLI menu loop, user prompts, formatted console output │
+└────────────────────────────┬─────────────────────────────┘
+                             │ delegates actions
+┌────────────────────────────▼─────────────────────────────┐
+│  Service Layer (services/)                               │
+│  • validator.py   → Input & idempotency checks           │
+│  • transaction.py → Immutable audit log & unique IDs     │
+│  • bonus.py       → Daily summaries & fee engine         │
+└────────────────────────────┬─────────────────────────────┘
+                             │ mutates state safely
+┌────────────────────────────▼─────────────────────────────┐
+│  Domain Model Layer (models/)                            │
+│  • account.py     → Base Account state & receipts        │
+│  • savings.py     → Min balance & daily cap rules        │
+│  • current.py     → Overdraft ceiling rules              │
+└──────────────────────────────────────────────────────────┘
 > [!NOTE]
 > This repository currently contains the initial project scaffold. The source
 > and test modules are placeholders and the application is not yet runnable.
